@@ -21,8 +21,8 @@ export function Logo({ href = '/' }: { href?: string }) {
 /** Floating glass navigation pill, detached from the page edge. */
 export function TopBar({ profile, children }: { profile: Profile | null; children?: React.ReactNode }) {
   return (
-    <div className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
-      <header className="glass mx-auto flex h-14 max-w-[1240px] items-center gap-3 rounded-full border border-white/70 pl-4 pr-2 shadow-[var(--shadow-float)] fade-in">
+    <div className="sticky top-0 z-40 bg-gradient-to-b from-paper via-paper/95 to-paper/0 px-3 pb-1.5 pt-3 sm:px-5">
+      <header className="mx-auto flex h-14 max-w-[1240px] items-center gap-3 rounded-full border border-line/80 bg-raised/95 pl-4 pr-2 shadow-[var(--shadow-float)] backdrop-blur-xl fade-in">
         <Logo href={profile ? '/trips' : '/'} />
         {isDemoMode() && <span className="hidden rounded-full border border-warn/25 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-warn sm:inline">Demo</span>}
         <div className="flex-1" />

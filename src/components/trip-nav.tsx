@@ -43,8 +43,8 @@ export function TripNav({ base, isOrganiser, live }: { base: string; isOrganiser
 
   return (
     <>
-      <nav aria-label="Trip sections" className="sticky top-[4.75rem] z-30 hidden lg:block">
-        <div className="glass fade-x rounded-full border border-white/70 p-1.5 shadow-[var(--shadow-float)]">
+      <nav aria-label="Trip sections" className="sticky top-[4.5rem] z-30 hidden bg-gradient-to-b from-paper via-paper/95 to-paper/0 pb-2 pt-1.5 lg:block">
+        <div className="rounded-full border border-line/80 bg-raised/95 p-1.5 shadow-[var(--shadow-card)] backdrop-blur-xl">
           <ul ref={rail} className="no-scrollbar relative flex gap-0.5 overflow-x-auto">
             {pill && <li aria-hidden className="pointer-events-none absolute inset-y-0 rounded-full bg-ink transition-[transform,width] duration-500 ease-[var(--ease-out)]" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />}
             {items.map((i) => {
@@ -52,8 +52,8 @@ export function TripNav({ base, isOrganiser, live }: { base: string; isOrganiser
               return (
                 <li key={i.href} data-href={i.href} className="relative shrink-0">
                   <Link href={base + i.href} onClick={() => setPending(i.href)} aria-current={isActive(i.href) ? 'page' : undefined}
-                    className={cn('flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium transition-colors duration-300', on ? 'text-paper' : 'text-ink/60 hover:text-ink')}>
-                    <i.icon className="h-4 w-4" aria-hidden />{i.label}
+                    className={cn('flex items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-300', on ? 'text-paper' : 'text-ink/65 hover:text-ink')}>
+                    <i.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />{i.label}
                     {i.href === '/live' && live && <span className="relative flex h-2 w-2" aria-label="Trip is live"><span className="absolute inset-0 animate-ping rounded-full bg-good/70" /><span className="relative h-2 w-2 rounded-full bg-good" /></span>}
                   </Link>
                 </li>
