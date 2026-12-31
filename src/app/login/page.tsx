@@ -3,31 +3,29 @@ import { ArrowRight } from 'lucide-react'
 import { currentUserId, demoPersonas } from '@/lib/auth'
 import { isDemoMode } from '@/lib/db'
 import { SplitShell } from '@/components/split-shell'
+import { AuthForm, type AuthMode } from '@/components/auth-form'
 import { Avatar, Field, Notice } from '@/components/ui'
 import { Submit } from '@/components/client'
-import { demoCreateAction, demoSignInAction, passwordAuthAction } from '../actions'
+import { safeNextPath } from '@/lib/safe-next'
+import { demoCreateAction, demoSignInAction } from '../actions'
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next = '' } = await searchParams
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : ''
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string; error?: string; message?: string }> }) {
+  const { next = '', mode, error, message } = await searchParams
+  const safeNext = next ? safeNextPath(next, '') : ''
+  const initialMode: AuthMode = mode === 'signup' || mode === 'reset' ? mode : 'signin'
 
   if (!isDemoMode()) {
     if (await currentUserId()) redirect(safeNext || '/trips')
     return (
       <SplitShell quote={<>Every great trip starts with <em>one</em> yes.</>} caption="Sign in to pick up where your group left off.">
         <p className="eyebrow">Welcome back</p>
-        <h1 className="mt-4 text-[44px] leading-[1] sm:text-[60px]">Sign <em>in</em></h1>
-        <p className="mt-4 text-[17px] leading-relaxed text-muted">Use your email and password, or create an account in a few seconds.</p>
-        <form action={passwordAuthAction} className="mt-10 flex flex-col gap-5">
-          <input type="hidden" name="next" value={safeNext} />
-          <Field label="Email"><input className="input" type="email" name="email" required autoComplete="email" placeholder="you@example.com" /></Field>
-          <Field label="Password"><input className="input" type="password" name="password" required minLength={8} autoComplete="current-password" placeholder="At least 8 characters" /></Field>
-          <Field label="Your name" hint="Only needed when creating an account"><input className="input" name="name" autoComplete="name" /></Field>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-            <Submit name="mode" value="signin" size="lg" className="flex-1">Sign in</Submit>
-            <Submit name="mode" value="signup" variant="outline" size="lg" className="flex-1">Create account</Submit>
-          </div>
-        </form>
+        <h1 className="mt-4 text-[44px] leading-[1] sm:text-[60px]">
+          {initialMode === 'signup' ? <>Create <em>account</em></> : initialMode === 'reset' ? <>Reset <em>password</em></> : <>Sign <em>in</em></>}
+        </h1>
+        <p className="mt-4 text-[17px] leading-relaxed text-muted">
+          Use your email and password to manage your trips, or create a free account in seconds.
+        </p>
+        <AuthForm next={safeNext} initialMode={initialMode} error={error} message={message} />
       </SplitShell>
     )
   }

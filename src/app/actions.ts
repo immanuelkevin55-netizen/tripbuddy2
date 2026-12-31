@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { asUser, friendlyDbError, isDemoMode, type Q } from '@/lib/db'
 import { demoCreateUser, demoSignIn, requireUser, signOut, supabaseServer } from '@/lib/auth'
+import { safeNextPath } from '@/lib/safe-next'
 import { toMinor } from '@/lib/domain/money'
 import { PREF_OPTIONS, type PrefCategory } from '@/lib/domain/constants'
 import type { SplitMethod } from '@/lib/domain/split'
@@ -56,12 +57,37 @@ export async function demoCreateAction(fd: FormData) {
 export async function passwordAuthAction(fd: FormData) {
   if (isDemoMode()) redirect('/login')
   const sb = await supabaseServer()
-  const email = s(fd, 'email'), password = String(fd.get('password') ?? ''), next = s(fd, 'next') || '/trips'
-  const res = s(fd, 'mode') === 'signup'
-    ? await sb.auth.signUp({ email, password, options: { data: { full_name: s(fd, 'name') || email.split('@')[0] } } })
+  const email = s(fd, 'email')
+  const password = String(fd.get('password') ?? '')
+  const mode = s(fd, 'mode') === 'signup' ? 'signup' : s(fd, 'mode') === 'reset' ? 'reset' : 'signin'
+  const next = safeNextPath(s(fd, 'next'), '/trips')
+  const back = (params: Record<string, string>) => {
+    const q = new URLSearchParams({ mode, ...(next !== '/trips' ? { next } : {}), ...params })
+    redirect('/login?' + q.toString())
+  }
+  const callbackUrl = `${members.appUrl()}/auth/callback?next=${encodeURIComponent(next)}`
+
+  if (mode === 'reset') {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${members.appUrl()}/auth/callback?next=/settings` })
+    if (error) back({ error: error.message })
+    back({ mode: 'signin', message: 'If an account exists for that email, we sent a password reset link.' })
+  }
+
+  const res = mode === 'signup'
+    ? await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: callbackUrl,
+          data: { full_name: s(fd, 'name') || email.split('@')[0] },
+        },
+      })
     : await sb.auth.signInWithPassword({ email, password })
-  if (res.error) { await flash('err', res.error.message); redirect('/login?next=' + encodeURIComponent(next)) }
-  if (!res.data.session) { await flash('ok', 'Check your inbox to confirm your email, then sign in.'); redirect('/login?next=' + encodeURIComponent(next)) }
+
+  if (res.error) back({ error: res.error.message })
+  if (!res.data.session) {
+    back({ mode: 'signin', message: 'Check your inbox to confirm your email, then sign in.' })
+  }
   redirect(next)
 }
 export async function signOutAction() { await signOut(); redirect('/') }
