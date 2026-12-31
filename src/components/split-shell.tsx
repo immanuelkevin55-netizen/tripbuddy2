@@ -32,7 +32,7 @@ export function SplitShell({
           {caption && <p className="mt-4 text-sm text-paper/80">{caption}</p>}
         </div>
       </aside>
-      <main className="flex flex-1 items-start justify-center px-3 py-10 sm:px-8 lg:items-center lg:py-16">
+      <main className="flex flex-1 items-start justify-center px-3 py-6 sm:px-8 lg:items-center lg:py-6">
         <div className="page-enter w-full max-w-xl">{children}</div>
       </main>
     </div>

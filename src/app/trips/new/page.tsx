@@ -8,10 +8,14 @@ export default async function NewTrip() {
   await requireUser('/trips/new')
   return (
     <SplitShell theme="beach" logoHref="/trips" quote={<>Somewhere out there, a <em>great</em> weekend is waiting.</>} caption="You become the organiser. Everything can be changed later.">
-      <p className="eyebrow">New trip</p>
-      <h1 className="mt-4 text-[44px] leading-[1] sm:text-[60px]">Start a <em>trip</em></h1>
-      <p className="mt-4 text-[17px] leading-relaxed text-muted">Four short steps, then invite your people.</p>
-      <Card className="mt-10"><CreateTripWizard action={createTripAction} /></Card>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="eyebrow">New trip</p>
+          <h1 className="mt-1 text-[34px] leading-[1.02] sm:text-[42px]">Start a <em>trip</em></h1>
+        </div>
+        <p className="text-sm text-muted">Four short steps, then invite your people.</p>
+      </div>
+      <Card className="mt-4 p-4 sm:p-5"><CreateTripWizard action={createTripAction} /></Card>
     </SplitShell>
   )
 }
