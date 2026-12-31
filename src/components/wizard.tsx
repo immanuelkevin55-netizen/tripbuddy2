@@ -1,12 +1,19 @@
 'use client'
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Compass, MapPin, ShieldCheck, Sparkles, Users, Wallet } from 'lucide-react'
 import { TRIP_TYPES } from '@/lib/domain/constants'
 import { Button, Field } from './ui'
 import { Submit } from './client'
 import { cn } from '@/lib/cn'
 
 const STEPS = ['The idea', 'Where & when', 'People & budget', 'Review']
+
+function formatNiceDate(iso?: string) {
+  if (!iso) return 'Vote together'
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
 export function CreateTripWizard({ action }: { action: (fd: FormData) => Promise<void> }) {
   const [step, setStep] = useState(0)
   const [v, setV] = useState<Record<string, string>>({ tripType: 'friends', durationDays: '3', expectedMembers: '10', minParticipants: '4' })
@@ -19,15 +26,34 @@ export function CreateTripWizard({ action }: { action: (fd: FormData) => Promise
     setErr(''); setStep(step + 1)
   }
   const total = (Number(v.budgetPerPerson) || 0) * (Number(v.expectedMembers) || 0)
+  const destList = (v.destinations ?? '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
+  const days = Number(v.durationDays) || 1
+  const people = Number(v.expectedMembers) || 0
   return (
     <form action={action}>
-      <ol className="mb-6 flex gap-2" aria-label="Steps">
-        {STEPS.map((s, i) => (
-          <li key={s} className="flex-1">
-            <div className={cn('h-1.5 rounded-full', i <= step ? 'bg-accent' : 'bg-line')} />
-            <span className={cn('mt-2 hidden text-xs sm:block', i === step ? 'font-medium text-ink' : 'text-muted')}>{i + 1}. {s}</span>
-          </li>
-        ))}
+      <ol className="mb-8 grid grid-cols-4 gap-2" aria-label="Steps">
+        {STEPS.map((s, i) => {
+          const done = i < step
+          const active = i === step
+          return (
+            <li key={s}>
+              <button
+                type="button"
+                disabled={!done}
+                onClick={() => { if (done) { setErr(''); setStep(i) } }}
+                className={cn('group w-full text-left', done ? 'cursor-pointer' : 'cursor-default')}
+              >
+                <div className={cn('h-1.5 rounded-full transition-all duration-500', i <= step ? 'bg-accent' : 'bg-line')} />
+                <span className={cn('mt-2.5 flex items-center gap-1.5 text-xs transition-colors', active ? 'font-semibold text-ink' : done ? 'text-accent-deep group-hover:text-ink' : 'text-muted')}>
+                  <span className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold', done ? 'bg-accent text-on-accent' : active ? 'bg-ink text-paper' : 'bg-wash text-muted')}>
+                    {done ? <Check className="h-2.5 w-2.5" aria-hidden /> : i + 1}
+                  </span>
+                  <span className="hidden truncate sm:inline">{s}</span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
       <div className={cn('space-y-4', step !== 0 && 'hidden')}>
         <Field label="Trip name"><input className="input" {...bind('name')} placeholder="Chennai Friends Getaway" maxLength={120} /></Field>
@@ -65,18 +91,115 @@ export function CreateTripWizard({ action }: { action: (fd: FormData) => Promise
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowFamily" className="h-4 w-4 accent-[var(--accent)]" checked={v.allowFamily === 'on'} onChange={(e) => setV({ ...v, allowFamily: e.target.checked ? 'on' : '' })} />Members may bring family members</label>
       </div>
       {step === 3 && (
-        <dl className="grid gap-x-6 gap-y-3 rounded-2xl bg-wash/70 p-5 text-sm sm:grid-cols-2">
-          {[['Trip', v.name], ['Type', TRIP_TYPES[v.tripType]], ['From', v.startCity], ['Destinations to vote on', v.destinations || 'Decide later'], ['Tentative start', v.dateStart || 'Decide later'], ['Length', `${v.durationDays} day(s)`],
-            ['People', v.expectedMembers], ['Budget', `₹${Number(v.budgetPerPerson || 0).toLocaleString('en-IN')} per person · about ₹${total.toLocaleString('en-IN')} in total`]].map(([k, val]) => (
-            <div key={k}><dt className="text-xs uppercase tracking-wide text-muted">{k}</dt><dd className="font-medium">{val}</dd></div>
-          ))}
-          <p className="text-muted sm:col-span-2">Nothing is final yet. You will get an invitation link next; dates, destination and cost are confirmed with the group later.</p>
-        </dl>
+        <div className="ticket rise overflow-hidden rounded-[28px] border border-line bg-card shadow-[var(--shadow-card)] [--color-paper:var(--color-raised)]">
+          {/* Header band */}
+          <div className="bg-gradient-to-br from-accent-soft/80 via-card to-card px-6 pb-6 pt-6 sm:px-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-card/85 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-deep backdrop-blur-sm">
+                <Sparkles className="h-3 w-3" aria-hidden />
+                {TRIP_TYPES[v.tripType] || 'Group trip'}
+              </span>
+              <span className="eyebrow">Draft boarding pass</span>
+            </div>
+
+            <h3 className="mt-4 font-display text-[30px] leading-[1.05] tracking-[-0.025em] text-ink sm:text-[36px]">
+              {v.name || 'Untitled trip'}
+            </h3>
+
+            {/* Origin → Destination route arc */}
+            <div className="mt-6 flex items-center gap-3">
+              <div className="min-w-0">
+                <p className="eyebrow">From</p>
+                <p className="mt-0.5 truncate text-[15px] font-semibold text-ink">{v.startCity || 'TBD'}</p>
+              </div>
+              <div className="flex flex-1 items-center gap-2 px-1">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
+                <span className="h-px flex-1 border-t border-dashed border-accent/50" />
+                <Compass className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                <span className="h-px flex-1 border-t border-dashed border-accent/50" />
+                <MapPin className="h-4 w-4 shrink-0 text-accent-deep" aria-hidden />
+              </div>
+              <div className="min-w-0 text-right">
+                <p className="eyebrow">To vote on</p>
+                <p className="mt-0.5 truncate text-[15px] font-semibold text-ink">
+                  {destList.length === 1 ? destList[0] : destList.length > 1 ? `${destList.length} options` : 'Decide later'}
+                </p>
+              </div>
+            </div>
+
+            {destList.length > 1 && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {destList.map((d) => (
+                  <span key={d} className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink/80">
+                    <MapPin className="h-3 w-3 text-accent" aria-hidden />
+                    {d}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Perforated tear line */}
+          <div className="ticket-tear" />
+
+          {/* Key metrics grid */}
+          <div className="grid grid-cols-2 gap-3 p-6 sm:gap-4 sm:p-7">
+            <div className="rounded-2xl border border-line/70 bg-wash/45 p-4">
+              <div className="flex items-center gap-2 text-muted">
+                <CalendarDays className="h-3.5 w-3.5 text-accent" aria-hidden />
+                <span className="eyebrow">Starts</span>
+              </div>
+              <p className="mt-2 text-[15px] font-semibold text-ink">{formatNiceDate(v.dateStart)}</p>
+              {v.rsvpDeadline && <p className="mt-0.5 text-xs text-muted">RSVP by {formatNiceDate(v.rsvpDeadline)}</p>}
+            </div>
+
+            <div className="rounded-2xl border border-line/70 bg-wash/45 p-4">
+              <div className="flex items-center gap-2 text-muted">
+                <Clock className="h-3.5 w-3.5 text-accent" aria-hidden />
+                <span className="eyebrow">Duration</span>
+              </div>
+              <p className="mt-2 text-[15px] font-semibold text-ink">{days} {days === 1 ? 'day' : 'days'}</p>
+              <p className="mt-0.5 text-xs text-muted">{days > 1 ? `${days - 1} ${days - 1 === 1 ? 'night' : 'nights'}` : 'Day trip'}</p>
+            </div>
+
+            <div className="rounded-2xl border border-line/70 bg-wash/45 p-4">
+              <div className="flex items-center gap-2 text-muted">
+                <Users className="h-3.5 w-3.5 text-accent" aria-hidden />
+                <span className="eyebrow">Group size</span>
+              </div>
+              <p className="mt-2 num text-[15px] font-semibold text-ink">{people} {people === 1 ? 'person' : 'people'}</p>
+              <p className="mt-0.5 text-xs text-muted">{v.allowFamily === 'on' ? 'Family welcome' : `Min ${v.minParticipants || 2} to go`}</p>
+            </div>
+
+            <div className="rounded-2xl border border-accent/20 bg-accent-soft/55 p-4">
+              <div className="flex items-center gap-2 text-accent-deep">
+                <Wallet className="h-3.5 w-3.5" aria-hidden />
+                <span className="eyebrow text-accent-deep">Est. budget</span>
+              </div>
+              <p className="mt-2 num text-[15px] font-semibold text-ink">₹{Number(v.budgetPerPerson || 0).toLocaleString('en-IN')} <span className="text-xs font-normal text-muted">/ person</span></p>
+              <p className="mt-0.5 num text-xs font-medium text-accent-deep">≈ ₹{total.toLocaleString('en-IN')} total</p>
+            </div>
+
+            {(v.transportMode || v.accommodationPref || v.specialInstructions) && (
+              <div className="col-span-2 flex flex-wrap gap-2 pt-1">
+                {v.transportMode && <span className="rounded-full bg-wash px-3 py-1 text-xs font-medium text-ink/75">{v.transportMode}</span>}
+                {v.accommodationPref && <span className="rounded-full bg-wash px-3 py-1 text-xs font-medium text-ink/75">{v.accommodationPref}</span>}
+                {v.specialInstructions && <span className="rounded-full bg-wash px-3 py-1 text-xs text-muted">“{v.specialInstructions}”</span>}
+              </div>
+            )}
+          </div>
+
+          {/* Reassurance footer */}
+          <div className="flex items-start gap-2.5 border-t border-line/70 bg-wash/35 px-6 py-4 text-xs leading-relaxed text-muted sm:px-7">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+            <span>Nothing is locked yet. You&apos;ll get a private invite link next so everyone can vote and confirm dates, destination, and cost together.</span>
+          </div>
+        </div>
       )}
       {err && <p role="alert" className="mt-4 text-sm text-bad">{err}</p>}
-      <div className="mt-6 flex justify-between">
+      <div className="mt-6 flex items-center justify-between">
         <Button type="button" variant="ghost" onClick={() => { setErr(''); setStep(Math.max(step - 1, 0)) }} disabled={step === 0}><ArrowLeft className="h-4 w-4" />Back</Button>
-        {step < 3 ? <Button type="button" onClick={next}>Continue<ArrowRight className="h-4 w-4" /></Button> : <Submit>Create trip</Submit>}
+        {step < 3 ? <Button type="button" onClick={next}>Continue<ArrowRight className="arrow h-4 w-4" /></Button> : <Submit size="lg">Create trip<ArrowRight className="arrow h-4 w-4" /></Submit>}
       </div>
     </form>
   )
